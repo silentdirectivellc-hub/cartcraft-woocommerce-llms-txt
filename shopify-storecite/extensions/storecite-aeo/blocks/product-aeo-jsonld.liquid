@@ -1,0 +1,132 @@
+{% comment %}
+  StoreCite by CartCraft — Product, Offer & FAQPage JSON-LD Theme App Embed
+  Target: head (Online Store 2.0 Theme App Extension — zero ScriptTag API).
+  All dynamic values use Shopify's `| json` filter to prevent script breakout.
+{% endcomment %}
+
+{% if template.name == 'product' and product != blank %}
+  {% assign selected_variant = product.selected_or_first_available_variant %}
+  {% assign canonical_product_url = shop.url | append: product.url %}
+  {% assign brand_label = block.settings.default_brand | default: product.vendor | default: shop.name %}
+  {% assign return_days = block.settings.return_window_days | default: 30 %}
+  {% assign return_url = block.settings.return_policy_url | default: shop.refund_policy.url %}
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        "@id": {{ canonical_product_url | append: '#storecite-product' | json }},
+        "name": {{ product.title | strip_html | json }},
+        "url": {{ canonical_product_url | json }},
+        "description": {{ product.description | strip_html | strip_newlines | truncate: 400 | json }},
+        {% if selected_variant.sku != blank %}
+        "sku": {{ selected_variant.sku | json }},
+        {% endif %}
+        {% if product.featured_image != blank %}
+        "image": [{{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }}],
+        {% endif %}
+        "brand": {
+          "@type": "Brand",
+          "name": {{ brand_label | json }}
+        },
+        "offers": {
+          "@type": "Offer",
+          "url": {{ canonical_product_url | json }},
+          "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }},
+          "price": {{ selected_variant.price | divided_by: 100.0 | json }},
+          "availability": {% if selected_variant.available %}"https://schema.org/InStock"{% else %}"https://schema.org/OutOfStock"{% endif %},
+          "itemCondition": "https://schema.org/NewCondition",
+          "seller": {
+            "@type": "Organization",
+            "name": {{ shop.name | json }},
+            "url": {{ shop.url | json }}
+          },
+          "hasMerchantReturnPolicy": {
+            "@type": "MerchantReturnPolicy",
+            "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+            "merchantReturnDays": {{ return_days | plus: 0 }},
+            "returnMethod": "https://schema.org/ReturnByMail"
+            {% if return_url != blank %}
+            ,"url": {{ return_url | json }}
+            {% endif %}
+          }
+        }
+      }
+      {% if block.settings.enable_faq_schema and block.settings.shipping_answer != blank %}
+      ,{
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is the shipping policy for this product?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {{ block.settings.shipping_answer | strip_html | json }}
+            }
+          }
+          {% if block.settings.return_answer != blank %}
+          ,{
+            "@type": "Question",
+            "name": "What is the return policy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {{ block.settings.return_answer | strip_html | json }}
+            }
+          }
+          {% endif %}
+        ]
+      }
+      {% endif %}
+    ]
+  }
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "StoreCite Product AEO JSON-LD",
+  "target": "head",
+  "settings": [
+    {
+      "type": "text",
+      "id": "default_brand",
+      "label": "Default brand override",
+      "info": "Leave blank to use product vendor or store name."
+    },
+    {
+      "type": "range",
+      "id": "return_window_days",
+      "label": "Return window (days)",
+      "min": 0,
+      "max": 180,
+      "step": 5,
+      "default": 30
+    },
+    {
+      "type": "url",
+      "id": "return_policy_url",
+      "label": "Return policy URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_faq_schema",
+      "label": "Emit FAQPage JSON-LD on product pages",
+      "default": true
+    },
+    {
+      "type": "textarea",
+      "id": "shipping_answer",
+      "label": "Shipping FAQ answer",
+      "default": "Orders ship within 1-2 business days with tracked delivery."
+    },
+    {
+      "type": "textarea",
+      "id": "return_answer",
+      "label": "Return FAQ answer",
+      "default": "Unused items may be returned within 30 days of delivery."
+    }
+  ]
+}
+{% endschema %}

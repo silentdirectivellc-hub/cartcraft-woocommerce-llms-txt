@@ -1,0 +1,51 @@
+{% comment %}
+  StoreCite by CartCraft — Standalone Drop-In Shopify Liquid Snippet (MIT)
+  Installation:
+  1. In Shopify Admin -> Online Store -> Themes -> Edit code -> Snippets,
+     create `storecite-llms-snippet.liquid` and paste this file.
+  2. Inside `layout/theme.liquid`, before `</head>`, add:
+     {% render 'storecite-llms-snippet' %}
+  3. Zero external scripts, zero tracking, Online Store 2.0 safe.
+{% endcomment %}
+
+{% if request.page_type == 'product' and product != blank %}
+  {% assign sc_variant = product.selected_or_first_available_variant %}
+  {% assign sc_url = shop.url | append: product.url %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        "@id": {{ sc_url | append: '#storecite-product' | json }},
+        "name": {{ product.title | strip_html | json }},
+        "url": {{ sc_url | json }},
+        "description": {{ product.description | strip_html | strip_newlines | truncate: 400 | json }},
+        {% if sc_variant.sku != blank %}
+        "sku": {{ sc_variant.sku | json }},
+        {% endif %}
+        {% if product.featured_image != blank %}
+        "image": [{{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }}],
+        {% endif %}
+        "brand": {
+          "@type": "Brand",
+          "name": {{ product.vendor | default: shop.name | json }}
+        },
+        "offers": {
+          "@type": "Offer",
+          "url": {{ sc_url | json }},
+          "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }},
+          "price": {{ sc_variant.price | divided_by: 100.0 | json }},
+          "availability": {% if sc_variant.available %}"https://schema.org/InStock"{% else %}"https://schema.org/OutOfStock"{% endif %},
+          "itemCondition": "https://schema.org/NewCondition",
+          "seller": {
+            "@type": "Organization",
+            "name": {{ shop.name | json }},
+            "url": {{ shop.url | json }}
+          }
+        }
+      }
+    ]
+  }
+  </script>
+{% endif %}

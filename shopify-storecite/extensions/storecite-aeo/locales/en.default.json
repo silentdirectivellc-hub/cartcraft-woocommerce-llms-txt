@@ -1,0 +1,4 @@
+{
+  "name": "StoreCite AEO Schema & Catalog",
+  "description": "Outputs Product, Offer, and FAQPage JSON-LD plus a machine-readable llmstxt.org product catalog block for Shopify Online Store 2.0 themes."
+}

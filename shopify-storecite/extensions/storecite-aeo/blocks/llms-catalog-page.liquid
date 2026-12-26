@@ -1,0 +1,80 @@
+{% comment %}
+  StoreCite by CartCraft — Online Store 2.0 Machine-Readable Catalog Block
+  Add to a dedicated page (e.g. /pages/llms-txt) to publish a clean llmstxt.org
+  product index directly from Shopify Liquid with zero external server required.
+{% endcomment %}
+
+{% assign max_skus = block.settings.sku_limit | default: 50 %}
+{% assign catalog_collection = collections[block.settings.collection_handle] | default: collections.all %}
+
+<section class="storecite-llms-catalog" aria-label="Machine-readable product catalog">
+  <pre style="white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.6; padding: 20px; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; overflow-x: auto;">
+# {{ shop.name | escape }}
+
+> {{ block.settings.store_summary | default: shop.description | default: 'Official Shopify product catalog.' | strip_html | escape }} Primary currency: {{ shop.currency }}.
+
+## Store Policies
+
+- [Storefront]({{ shop.url }}): Official homepage
+{% if block.settings.shipping_summary != blank %}- [Shipping Policy]({{ block.settings.shipping_url | default: shop.url }}): {{ block.settings.shipping_summary | escape }}
+{% endif %}{% if block.settings.return_summary != blank %}- [Return Policy]({{ block.settings.return_url | default: shop.url }}): {{ block.settings.return_summary | escape }}
+{% endif %}
+## Product Catalog (up to {{ max_skus }} SKUs)
+
+{% for item in catalog_collection.products limit: max_skus %}{% assign first_v = item.selected_or_first_available_variant %}- [{{ item.title | strip_html | escape }}]({{ shop.url }}{{ item.url }}): {{ first_v.price | money_without_currency }} {{ shop.currency }} | {% if item.available %}In Stock{% else %}Out of Stock{% endif %}{% if first_v.sku != blank %} | SKU {{ first_v.sku | escape }}{% endif %}{% if item.description != blank %} | {{ item.description | strip_html | strip_newlines | truncate: 130 | escape }}{% endif %}
+{% endfor %}
+## Machine-Readable Details
+
+- Structured Data: Product, Offer, and FAQPage JSON-LD active via StoreCite Theme App Embed
+- Store Currency: {{ shop.currency }}
+  </pre>
+</section>
+
+{% schema %}
+{
+  "name": "StoreCite LLMs Catalog",
+  "target": "section",
+  "settings": [
+    {
+      "type": "collection",
+      "id": "collection_handle",
+      "label": "Catalog collection",
+      "info": "Defaults to the All Products collection when blank."
+    },
+    {
+      "type": "range",
+      "id": "sku_limit",
+      "label": "Maximum SKUs listed",
+      "min": 10,
+      "max": 50,
+      "step": 5,
+      "default": 50
+    },
+    {
+      "type": "text",
+      "id": "store_summary",
+      "label": "Store summary"
+    },
+    {
+      "type": "text",
+      "id": "shipping_summary",
+      "label": "Shipping policy summary"
+    },
+    {
+      "type": "url",
+      "id": "shipping_url",
+      "label": "Shipping policy URL"
+    },
+    {
+      "type": "text",
+      "id": "return_summary",
+      "label": "Return policy summary"
+    },
+    {
+      "type": "url",
+      "id": "return_url",
+      "label": "Return policy URL"
+    }
+  ]
+}
+{% endschema %}

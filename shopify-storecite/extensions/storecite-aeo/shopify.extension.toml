@@ -1,0 +1,7 @@
+api_version = "2026-01"
+
+[[extensions]]
+uid = "storecite-aeo-theme-extension"
+type = "theme"
+name = "StoreCite AEO Schema & Catalog"
+handle = "storecite-aeo"
